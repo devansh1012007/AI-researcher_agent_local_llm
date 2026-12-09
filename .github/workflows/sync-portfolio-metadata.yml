@@ -1,0 +1,29 @@
+name: Sync portfolio GitHub metadata
+
+on:
+  workflow_dispatch:
+    inputs:
+      apply_changes:
+        description: "Apply descriptions, website URLs, and topics (false = preview only)"
+        required: true
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: portfolio-metadata-sync
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - name: Preview or apply repository About metadata
+        env:
+          APPLY_CHANGES: ${{ inputs.apply_changes }}
+          REPOSITORY_ADMIN_TOKEN: ${{ secrets.REPOSITORY_ADMIN_TOKEN }}
+        run: python3 .github/scripts/sync_repository_metadata.py
