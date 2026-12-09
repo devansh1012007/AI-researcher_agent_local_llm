@@ -1,0 +1,20 @@
+services:
+  research-app:
+    image: ghcr.io/devansh1012007/gar-research-engine:${GAR_VERSION:-latest}
+    restart: unless-stopped
+    ports:
+      # Keep the API private; terminate TLS and enforce access at a reverse proxy.
+      - "127.0.0.1:8000:8000"
+    environment:
+      GAR_PLATFORM__API__HOST: "0.0.0.0"
+      GAR_PLATFORM__API__AUTH_TOKEN: ${GAR_TOKEN:?Set GAR_TOKEN in the host .env file}
+      GAR_STORAGE__DATA_DIR: /data
+      GAR_MODELS__EXTRACTOR__PROVIDER: ${GAR_EXTRACTOR_PROVIDER:-ollama}
+      GAR_MODELS__REASONING__PROVIDER: ${GAR_REASONING_PROVIDER:-ollama}
+    volumes:
+      - gar-data:/data
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+
+volumes:
+  gar-data:
