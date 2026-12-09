@@ -4,11 +4,12 @@ FROM python:3.12-slim
 WORKDIR /app
 COPY pyproject.toml README.md ./
 COPY src ./src
-RUN pip install --no-cache-dir . && useradd -m gar
+RUN pip install --no-cache-dir . && \
+    useradd -m gar && \
+    mkdir -p /data && chown -R gar:gar /data
 
 ENV GAR_STORAGE__DATA_DIR=/data
 USER gar
-RUN mkdir -p /data
 VOLUME ["/data"]
 EXPOSE 8000
 
