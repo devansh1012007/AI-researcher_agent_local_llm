@@ -100,3 +100,11 @@ jobs:
           python -m pip install .
       - name: Verify the built distribution artifact
         run: python scripts/check_dist.py
+  container-build:
+    name: Build container image (no push)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - name: Build runtime image
+        run: docker build --pull -t gar-research-engine:ci .
