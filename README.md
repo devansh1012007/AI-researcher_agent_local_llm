@@ -1,5 +1,7 @@
 # GAR — Grounded Agentic Researcher
 
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
+
 [![CI](https://github.com/devansh1012007/AI-researcher_agent_local_llm/actions/workflows/ci.yml/badge.svg)](https://github.com/devansh1012007/AI-researcher_agent_local_llm/actions/workflows/ci.yml)
 [![Release workflow](https://github.com/devansh1012007/AI-researcher_agent_local_llm/actions/workflows/.github/workflows/release.yml/badge.svg)](https://github.com/devansh1012007/AI-researcher_agent_local_llm/actions/workflows/.github/workflows/release.yml)
 
@@ -110,7 +112,9 @@ GAR improves traceability and reviewability; it does not guarantee that sources 
 
 ## License
 
-No root-level `LICENSE` file is currently present. Until a license is added, reuse and redistribution permissions should not be assumed.
+This project is licensed under the **MIT License**. You may use, modify, distribute, and sublicense the project in accordance with the terms in [`LICENSE`](LICENSE).
+
+Third-party dependencies, model weights, datasets, and other bundled assets may be governed by separate licenses. See their respective notices and terms.
 
 ## Repository metadata, releases, and deployment
 
