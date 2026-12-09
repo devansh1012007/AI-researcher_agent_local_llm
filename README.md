@@ -1,6 +1,7 @@
 # GAR — Grounded Agentic Researcher
 
 [![CI](https://github.com/devansh1012007/AI-researcher_agent_local_llm/actions/workflows/ci.yml/badge.svg)](https://github.com/devansh1012007/AI-researcher_agent_local_llm/actions/workflows/ci.yml)
+[![Release workflow](https://github.com/devansh1012007/AI-researcher_agent_local_llm/actions/workflows/.github/workflows/release.yml/badge.svg)](https://github.com/devansh1012007/AI-researcher_agent_local_llm/actions/workflows/.github/workflows/release.yml)
 
 **GAR is a local-first, evidence-first research engine** for academic, technical, and startup/market investigations. It combines a deterministic research workflow with configurable LLM providers. Models can propose plans, hypotheses, extractions, and synthesis; deterministic services control state, budgets, evidence checks, persistence, and convergence.
 
