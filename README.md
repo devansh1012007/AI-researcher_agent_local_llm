@@ -110,3 +110,11 @@ GAR improves traceability and reviewability; it does not guarantee that sources 
 ## License
 
 No root-level `LICENSE` file is currently present. Until a license is added, reuse and redistribution permissions should not be assumed.
+
+## Repository metadata, releases, and deployment
+
+- [GitHub About description and topic tags](.github/REPOSITORY_METADATA.md)
+- [Release process](RELEASE.md) · [Changelog](CHANGELOG.md)
+- [Deployment guide](DEPLOYMENT.md)
+- [CI workflow](.github/workflows/)
+- [Dependency update automation](.github/dependabot.yml)
