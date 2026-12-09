@@ -41,7 +41,7 @@ class Metadata:
 
 def get_section(markdown: str, heading: str) -> str:
     pattern = re.compile(
-        rf"(?ms)^##\\s+{re.escape(heading)}\\s*\\n(.*?)(?=^##\\s+|\\Z)"
+        rf"(?ms)^##\s+{re.escape(heading)}\s*\n(.*?)(?=^##\s+|\Z)"
     )
     match = pattern.search(markdown)
     if not match:
@@ -70,7 +70,7 @@ def load_metadata(repository: str) -> Metadata:
         raise ValueError(f"{repository}: GitHub allows at most 20 topics")
 
     website_section = get_section(markdown, "Website")
-    website_match = re.search(r"https?://[^\\s)]+", website_section)
+    website_match = re.search(r"https?://[^\s)]+", website_section)
     homepage = website_match.group(0).rstrip(".,") if website_match else ""
     return Metadata(repository, description, homepage, topics)
 
@@ -115,7 +115,7 @@ def main() -> int:
     for repository in REPOSITORIES:
         try:
             metadata = load_metadata(repository)
-            print(f"\\n{OWNER}/{repository}")
+            print(f"\n{OWNER}/{repository}")
             print(f"  description: {metadata.description}")
             print(f"  website: {metadata.homepage or '(blank — no stable public site)'}")
             print(f"  topics ({len(metadata.topics)}): {', '.join(metadata.topics)}")
