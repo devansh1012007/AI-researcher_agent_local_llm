@@ -22,6 +22,8 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - name: Validate the sync script
+        run: python3 -m py_compile .github/scripts/sync_repository_metadata.py
       - name: Preview or apply repository About metadata
         env:
           APPLY_CHANGES: ${{ inputs.apply_changes }}
