@@ -1,5 +1,5 @@
 # Minimal single-app image: API + MCP + scheduler in ONE process (spec #151).
-FROM python:3.12-slim
+FROM python:3.13-slim
 
 WORKDIR /app
 COPY pyproject.toml README.md ./
