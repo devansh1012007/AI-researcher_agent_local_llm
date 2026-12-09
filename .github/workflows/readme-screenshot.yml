@@ -1,0 +1,70 @@
+name: Capture README screenshot
+
+on:
+  push:
+    paths:
+      - ".github/workflows/readme-screenshot.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: gar-readme-screenshot
+  cancel-in-progress: false
+
+jobs:
+  capture:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
+        with:
+          python-version: "3.12"
+          cache: pip
+      - name: Install GAR
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -e ".[dev]"
+      - name: Capture the real research CLI command catalogue
+        run: research --help 2>&1 | tee /tmp/research-help.txt
+      - name: Install screenshot browser
+        run: |
+          python -m pip install playwright
+          python -m playwright install --with-deps chromium
+      - name: Render screenshot
+        run: |
+          python scripts/render_screenshot.py \
+            "GAR — Grounded Agentic Researcher CLI" \
+            "research --help" \
+            /tmp/research-help.txt \
+            docs/screenshots/research-cli.png
+      - name: Embed in README
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          p = Path("README.md")
+          s = p.read_text(encoding="utf-8")
+          block = """## CLI preview
+
+          The screenshot below is captured from the installed `research` CLI in CI.
+
+          ![GAR research CLI help](docs/screenshots/research-cli.png)
+
+          """
+          if "docs/screenshots/research-cli.png" not in s:
+              marker = "## Why this project is different"
+              if marker not in s:
+                  raise SystemExit("README section insertion point missing")
+              s = s.replace(marker, block + marker, 1)
+              p.write_text(s, encoding="utf-8")
+          PY
+      - name: Commit screenshot and README
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add docs/screenshots/research-cli.png README.md
+          if git diff --cached --quiet; then exit 0; fi
+          git commit -m "docs: add GAR CLI screenshot"
+          git push
