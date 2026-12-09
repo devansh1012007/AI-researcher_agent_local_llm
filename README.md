@@ -102,6 +102,11 @@ These are dated repository records, not a claim that this README update re-ran t
 
 GAR improves traceability and reviewability; it does not guarantee that sources are complete, current, unbiased, or authoritative. A verified quote can still be misinterpreted in context. Human review remains important for consequential research, and conclusions should be checked against original source material.
 
+## Project governance
+
+- [Contributing guidelines](CONTRIBUTING.md)
+- [Security policy and private vulnerability reporting](SECURITY.md)
+
 ## License
 
 No root-level `LICENSE` file is currently present. Until a license is added, reuse and redistribution permissions should not be assumed.
