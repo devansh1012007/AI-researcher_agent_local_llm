@@ -9,6 +9,12 @@
 
 GAR is designed around a practical question: **can a reader trace an important conclusion back to the source material that supports it—and see where the evidence is weak or contradictory?**
 
+## CLI preview
+
+The screenshot below is captured from the installed `research` CLI in CI.
+
+![GAR research CLI help](docs/screenshots/research-cli.png)
+
 ## Why this project is different
 
 - **Evidence-backed claims:** extracted claims are accepted only when a verbatim source quote is present and deterministic support verification confirms that the quote supports the claim.
