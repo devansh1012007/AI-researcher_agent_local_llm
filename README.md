@@ -1,77 +1,105 @@
 # GAR — Grounded Agentic Researcher
 
-**GAR (Grounded Agentic Researcher)** is a local-first, evidence-first research engine for deep academic and startup/market research. A deterministic orchestrator controls state transitions, budgets, retries, persistence, and convergence, while LLMs only *propose* plans, extractions, hypotheses, and syntheses. Every claim is grounded in verbatim-quoted source evidence, verified against source chunks, cross-checked for contradictions, and stored in an auditable SQLite + JSONL workspace.
+**GAR is a local-first, evidence-first research engine** for academic, technical, and startup/market investigations. It combines a deterministic research workflow with configurable LLM providers. Models can propose plans, hypotheses, extractions, and synthesis; deterministic services control state, budgets, evidence checks, persistence, and convergence.
 
-## Core Principles
+GAR is designed around a practical question: **can a reader trace an important conclusion back to the source material that supports it—and see where the evidence is weak or contradictory?**
 
-- **Evidence-first grounding (INV-005):** A claim is grounded only when a verbatim quote exists in the source chunk *and* deterministic support verification (`pipeline/claim_support.py`) confirms the quote supports the claim. Contradicting or unrelated extractions are stored as `REJECTED` for auditability and excluded from synthesis.
-- **Deterministic orchestration:** State transitions (`core/state_machine.py`), resource budgets (`core/budget.py`), quality-and-independence weighting (`INV-007`), and convergence decisions (`reasoning/convergence.py`, `INV-006`) are owned by deterministic code, never LLM memory.
-- **Failure ≠ empty results (INV-012):** Search, academic, fetch, and LLM boundaries distinguish transport/provider failures from genuine empty results. An all-provider outage with zero new evidence yields `StopReason.PROVIDER_DEGRADED`, never `CONVERGED`.
-- **Collision-free monotonic ULIDs (INV-028):** Persisted entities use prefixed 26-character Crockford base32 monotonic ULIDs (`ev_01H...`, `clm_01H...`, `hyp_01H...`), preventing cross-process primary-key collisions while keeping legacy IDs readable.
-- **Enforced privacy & egress boundary (INV-027):** Setting `platform.mode: offline` or `platform.security.privacy_mode: true` (`LOCAL_ONLY`) disables network provider construction and enforces loopback-only egress across all HTTP call sites and redirect hops.
-- **Append-only analyst review overlay (INV-023):** Human review verdicts (`research review decide|list|revise`) are stored in an append-only overlay (`review_decisions`) keyed by content hash, filtering rejected claims at report-generation time without mutating machine-owned primary tables (`INV-004`).
+## Why this project is different
 
-## Quickstart & Setup
+- **Evidence-backed claims:** extracted claims are accepted only when a verbatim source quote is present and deterministic support verification confirms that the quote supports the claim.
+- **Auditable rejection:** unsupported, contradictory, or unrelated claims remain recorded as rejected evidence instead of silently entering the final synthesis.
+- **Deterministic orchestration:** state transitions, budgets, retries, review gates, and stop conditions are owned by application code rather than inferred from LLM conversation history.
+- **Honest failure semantics:** provider outages and fetch failures are represented as degraded execution, not mistaken for successful research with no findings.
+- **Privacy controls:** offline/local-only modes prevent construction of network-backed providers and enforce the configured egress policy.
+- **Human review:** analyst decisions are stored in an append-only review overlay, preserving the original machine-generated record while allowing rejected claims to be excluded from reports.
 
-Requires Python ≥ 3.11 (3.12 supported).
+## Research workflow
+
+```mermaid
+flowchart TD
+    Q["Research question"] --> P["Plan and budget"]
+    P --> S["Search and collect sources"]
+    S --> E["Extract candidate claims"]
+    E --> V["Verify quote and claim support"]
+    V --> C["Check conflicts and evidence quality"]
+    C --> R["Analyst review"]
+    R --> Y["Synthesis and report"]
+    V -->|unsupported| X["Retain as rejected evidence"]
+    C -->|contradiction| X
+```
+
+The workflow is exposed through a CLI, REST API, and MCP stdio server. These adapters route through the same service layer and persistence model.
+
+## Quick start
+
+Requires Python 3.11 or newer (Python 3.12 is supported). The project uses `uv` for environment and dependency management.
 
 ```bash
 uv venv .venv
 uv pip install --python .venv/bin/python -e ".[dev]"
 source .venv/bin/activate
-```
 
-*(Or run `bash scripts/setup_dev.sh`, which uses `uv` when available.)*
+# Optional: create a local configuration file.
+cp gar.example.yaml gar.yaml
 
-`gar.yaml` is optional. By default, `AppConfig.load()` looks for `gar.yaml` / `gar.yml` / `config/gar.yaml` and falls back to safe laptop defaults (`mock` LLM, `research_data/` storage). Copy `gar.example.yaml` to `gar.yaml` to configure local Ollama or OpenAI-compatible endpoints. Environment overrides use `GAR_SECTION__KEY=value` (see `.env.example` and `docs/configuration.md`).
-
-## Usage
-
-```bash
-# System health & environment check
+# Inspect the runtime and provider configuration.
 research doctor
 
-# Create and run an academic or startup research project
-research new --mode academic "What are the main failure modes of LLM planners?"
-research new --mode startup "Find promising AI bookkeeping opportunities for Indian SMBs"
-research run <project_id>
+# Create and run a research project.
+research new --mode academic "What are the failure modes of LLM planners?"
+research run <project-id>
 
-# Grounded Q&A and claim provenance tracing (using prefixed ULIDs)
-research ask <project_id> "What evidence supports the primary bottleneck?"
-research trace-claim <project_id> clm_01HQ8XM3K7P9R4T2V6Y0Z1A3B
+# Ask a grounded question and trace a claim to source evidence.
+research ask <project-id> "What evidence supports the primary bottleneck?"
+research trace-claim <project-id> <claim-id>
 
-# Analyst review overlay
-research review decide <project_id> --kind claim --target clm_01HQ8XM3K7P9R4T2V6Y0Z1A3B --verdict REJECTED --note "Outdated cohort"
-research review list <project_id>
-
-# Serve REST API (loopback 127.0.0.1:8000 open by default; external binds require X-API-Token)
+# Start the REST API or MCP adapter.
 research serve --host 127.0.0.1 --port 8000
-
-# Run MCP stdio server
 research mcp
 ```
 
-## Testing, Verification & CI Gates
+Configuration is optional. Without a project-specific configuration file, GAR uses safe local defaults. See [`gar.example.yaml`](gar.example.yaml), [configuration](docs/configuration.md), and [security](docs/security.md) for provider selection, environment overrides, privacy modes, and API authentication.
 
-All unit, integration, and invariant suites run **100% offline** using deterministic fakes (`tests/fakes.py`). See `docs/CI.md` for full release-gate details.
+## Verification and evaluation
+
+The project includes offline tests, executable invariants, mutation checks, audit reproductions, package-distribution checks, and offline evaluation runners.
 
 ```bash
-python -m pytest                                     # Full offline test suite
-python -m pytest tests/invariants                    # Executable system invariants (INV-001..INV-029)
-python scripts/mutation_check.py                     # Critical mutation harness (all mutations must be DETECTED)
-python scripts/reaudit.py                            # Replay original audit reproductions (14/14)
-python scripts/check_dist.py                         # Built wheel & package-data self-sufficiency gate
-python evals/runners/run_eval.py --offline           # Offline evaluation tasks & quality gates
-python evals/runners/run_goldset.py                  # Content-keyed gold-set benchmark with Wilson/bootstrap CIs
+python -m pytest
+python -m pytest tests/invariants
+python scripts/mutation_check.py
+python scripts/reaudit.py
+python scripts/check_dist.py
+python evals/runners/run_eval.py --offline
+python evals/runners/run_goldset.py
 ```
 
-## Architecture & Documentation
+The repository's [implementation and verification record](IMPLEMENTATION_STATUS.md) reports the following results for its **2026-10-26** verification snapshot:
 
-Everything under `src/research_engine/` follows strict service boundaries (`INV-008`: CLI, REST API, and MCP adapters route through `services/*` and `specialists/*/service.py`). Detailed subsystem contracts live in `docs/`:
+| Gate | Recorded result |
+|---|---:|
+| Full pytest suite | 497 passed, 1 skipped |
+| Mutation harness | 32/32 mutations detected |
+| Audit reproductions | 14/14 passed |
+| Offline evaluation tasks | 17/17 passed |
+| Package distribution check | Passed |
 
-- `docs/architecture.md` — System layout, orchestrator state machine, and component responsibilities
-- `docs/invariants.md` — Canonical executable invariants (`INV-001` through `INV-029`)
-- `docs/configuration.md` & `docs/security.md` — Environment modes (`offline` / `local` / `online`), `EgressPolicy`, API auth boundary (`INV-014`), and experiment sandboxing
-- `docs/api.md` & `docs/mcp.md` — REST API endpoints, error envelope contract, and MCP stdio tools
-- `docs/CI.md` — GitHub Actions workflow jobs and local gate reproduction
-- `docs/development.md` & `docs/testing-strategy.md` — Developer workflows, hermetic fixtures, and adding components
+These are dated repository records, not a claim that this README update re-ran the suite. Reproduce the commands above against the current checkout before relying on the results for a release.
+
+## Documentation
+
+| Area | Documentation |
+|---|---|
+| System design | [Architecture](docs/architecture.md) · [Invariants](docs/invariants.md) |
+| Privacy and security | [Security model](docs/security.md) · [Configuration](docs/configuration.md) |
+| Interfaces | [REST API](docs/api.md) · [MCP tools](docs/mcp.md) |
+| Quality | [CI gates](docs/CI.md) · [Testing strategy](docs/testing-strategy.md) |
+| Extensibility | [Research engines](docs/engines.md) · [Source trails](docs/source_trail.md) |
+
+## Scope and limitations
+
+GAR improves traceability and reviewability; it does not guarantee that sources are complete, current, unbiased, or authoritative. A verified quote can still be misinterpreted in context. Human review remains important for consequential research, and conclusions should be checked against original source material.
+
+## License
+
+No root-level `LICENSE` file is currently present. Until a license is added, reuse and redistribution permissions should not be assumed.
